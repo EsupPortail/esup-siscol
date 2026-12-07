@@ -74,7 +74,7 @@ public class AccessTokenService {
 		try {
 			tokenResponse = restTemplate.exchange(url, HttpMethod.POST, null, String.class, uriVariables);
 		} catch (Exception e) {
-			logger.error("Erreur lors de la récupération du token : {} cause : {}", e.getMessage());
+			logger.error("Erreur lors de la récupération du token : {} cause : {}", e.getMessage(),e.getCause().getMessage());
 			if (e.getCause() != null) {
 				logger.error("Cause détaillée : {}", e.getCause().getMessage());
 			}
@@ -85,7 +85,6 @@ public class AccessTokenService {
 				&& StringUtils.hasText(tokenResponse.getBody())) {
 			this.token = tokenResponse.getBody();
 			this.tokenCreatedDateTime = LocalDateTime.now();
-			logger.debug("tokenResponse {}", tokenResponse.getBody());
 			return token;
 
 		} else {
