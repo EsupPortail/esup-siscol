@@ -2,18 +2,19 @@ package org.esupportail.referentiel.pcscol.services;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
-import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.context.annotation.SessionScope;
@@ -59,22 +60,23 @@ public class AccessTokenService {
 		/**
 		 * TODO pour la nouvelle version CAS, il faut supprimer &token=true
 		 */
-		String url = casUrl + "?username={username}&password={password}&token=true";
+		String url = casUrl;
 
-		// Paramètres
-		Map<String, String> uriVariables = new HashMap<>();
-		uriVariables.put("username", svcAcountLogin);
-		uriVariables.put("password", svcAcountPassword);
-		uriVariables.put("token", "true");
+		// Paramètres envoyés dans le body (form-urlencoded), pas dans l'URL
+		MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
+		formData.add("username", svcAcountLogin);
+		formData.add("password", svcAcountPassword);
+		formData.add("token", "true");
+		HttpEntity<MultiValueMap<String, String>> requestEntity = new HttpEntity<>(formData, requestHeaders);
 		
 		// RestTemplate
 		RestTemplate restTemplate = new RestTemplate();
 		ResponseEntity<String> tokenResponse = null;
 
 		try {
-			tokenResponse = restTemplate.exchange(url, HttpMethod.POST, null, String.class, uriVariables);
+			tokenResponse = restTemplate.exchange(url, HttpMethod.POST, requestEntity, String.class);
 		} catch (Exception e) {
-			logger.error("Erreur lors de la récupération du token : {} cause : {}", e.getMessage(),e.getCause().getMessage());
+			logger.error("Erreur lors de la récupération du token : {}", e.getMessage());
 			if (e.getCause() != null) {
 				logger.error("Cause détaillée : {}", e.getCause().getMessage());
 			}
