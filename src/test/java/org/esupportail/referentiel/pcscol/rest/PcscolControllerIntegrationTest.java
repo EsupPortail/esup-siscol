@@ -12,13 +12,12 @@ import org.esupportail.referentiel.beans.EtapeInscription;
 import org.esupportail.referentiel.beans.EtudiantRef;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.reactive.server.EntityExchangeResult;
+import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = { "app.mode_pegase=true",
@@ -27,7 +26,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 class PcscolControllerIntegrationTest {
 
 	@LocalServerPort
-	private int port=9090; // Injects the random port the app starts on
+	private int port = 9090;
 
 	@Value("${credential.userscredential.root.username}")
 	private String username;
@@ -35,42 +34,30 @@ class PcscolControllerIntegrationTest {
 	@Value("${credential.userscredential.root.password}")
 	private String password;
 
-	@Autowired
-	private TestRestTemplate restTemplate; // Spring's HTTP client for testing
+	private WebTestClient webTestClient;
 
 	@BeforeEach
 	void setUp() {
-		// This method can be used to set up any common test data or configurations
-		// before each test runs.
+		webTestClient = WebTestClient.bindToServer().baseUrl("http://localhost:" + port).build();
 	}
 
 	@Test
 	void testGetEtapesRef() {
-		// Arrange
 		String url = "/pcscol/etapesReference";
-
-		// Act
-		ResponseEntity<Map> response = restTemplate().getForEntity(url, Map.class);
-
-		// Assert
-		// response.i
-		assertEquals(true, response.getStatusCode().is2xxSuccessful());
-		assertNotNull(response.getBody());
-
+		EntityExchangeResult<Map> response = webTestClient.get().uri(url)
+				.headers(h -> h.setBasicAuth(username, password)).exchange().expectStatus().is2xxSuccessful()
+				.expectBody(Map.class).returnResult();
+		assertNotNull(response.getResponseBody());
 	}
 
 	@Test
 	void testGetDiplomesRef() {
-		// Arrange
 		String url = "/pcscol/diplomesReference";
-
-		// Act
-		ResponseEntity<Object[]> response = restTemplate().getForEntity(url, Object[].class);
-
-		// Assert
-		assertEquals(true, response.getStatusCode().is2xxSuccessful());
-		assertNotNull(response.getBody());
-		System.out.println("Réponse : " + response.getBody().length + " diplômes trouvés.");
+		EntityExchangeResult<Object[]> response = webTestClient.get().uri(url)
+				.headers(h -> h.setBasicAuth(username, password)).exchange().expectStatus().is2xxSuccessful()
+				.expectBody(Object[].class).returnResult();
+		assertNotNull(response.getResponseBody());
+		System.out.println("Reponse : " + response.getResponseBody().length + " diplomes trouves.");
 	}
 
 	@Test
@@ -82,82 +69,65 @@ class PcscolControllerIntegrationTest {
 		String versionEtape = "ETAB00";
 		String codeDiplome = "MST-CIEA";
 		String versionDiplome = "ETAB00";
-		String codEtu = null;
-		String nom = null;
-		String prenom = null;
 
 		String baseUrl = "/pcscol/listEtuParEtapeEtDiplome";
 		String url = UriComponentsBuilder.fromUriString(baseUrl).queryParam("codeComposante", codeComposante)
 				.queryParam("annee", annee).queryParam("codeEtape", codeEtape).queryParam("versionEtape", versionEtape)
 				.queryParam("codeDiplome", codeDiplome).queryParam("versionDiplome", versionDiplome).toUriString();
 
-		// Act
-		ResponseEntity<ApprenantDto[]> response = restTemplate().getForEntity(url, ApprenantDto[].class);
-
-		// Assert
-		assertEquals(true, response.getStatusCode().is2xxSuccessful());
-		assertNotNull(response.getBody());
-		System.out.println("Réponse : " + response.getBody().length + " apprenants trouvés.");
+		EntityExchangeResult<ApprenantDto[]> response = webTestClient.get().uri(url)
+				.headers(h -> h.setBasicAuth(username, password)).exchange().expectStatus().is2xxSuccessful()
+				.expectBody(ApprenantDto[].class).returnResult();
+		assertNotNull(response.getResponseBody());
+		System.out.println("Reponse : " + response.getResponseBody().length + " apprenants trouves.");
 	}
 
 	@Test
 	void testStudentListeEtapesInscription() {
-		// Arrange
 		String codEtud = "000000001";
 		String annee = "2021";
 
 		String url = "/pcscol/studentListeEtapeInscription?codEtud=" + codEtud + "&annee=" + annee;
 		System.out.println("URL : " + url);
-		ResponseEntity<EtapeInscription[]> response = restTemplate().getForEntity(url, EtapeInscription[].class);
+		EntityExchangeResult<EtapeInscription[]> response = webTestClient.get().uri(url)
+				.headers(h -> h.setBasicAuth(username, password)).exchange().expectStatus().is2xxSuccessful()
+				.expectBody(EtapeInscription[].class).returnResult();
 
-		// Assert
-		assertEquals(true, response.getStatusCode().is2xxSuccessful());
-		assertNotNull(response.getBody());
-		System.out.println("Réponse : " + response.getBody().length + " étapes d'inscription trouvées.");
+		assertNotNull(response.getResponseBody());
+		System.out.println("Reponse : " + response.getResponseBody().length + " etapes d'inscription trouvees.");
 	}
 
 	@Test
 	void testRecupererAnneesIa() {
-		// Arrange
 		String codEtud = "000000001";
 		String url = "/pcscol/anneesIa?codEtud=" + codEtud;
 		System.out.println("URL : " + url);
-		ResponseEntity<List> response = restTemplate().getForEntity(url, List.class);
+		EntityExchangeResult<List> response = webTestClient.get().uri(url)
+				.headers(h -> h.setBasicAuth(username, password)).exchange().expectStatus().is2xxSuccessful()
+				.expectBody(List.class).returnResult();
 
-		// Assert
-		assertTrue(response.getStatusCode().is2xxSuccessful());
-		assertNotNull(response.getBody());
-		assertTrue(response.getBody().size() > 0, "La liste des années d'inscription ne doit pas être vide.");
-		assertEquals(2, response.getBody().size(), "La liste des années d'inscription doit contenir 2 éléments.");
-		System.out.println("Réponse : " + response.getBody() + " années d'inscription trouvées.");
+		assertNotNull(response.getResponseBody());
+		assertTrue(response.getResponseBody().size() > 0, "La liste des annees d'inscription ne doit pas etre vide.");
+		assertEquals(2, response.getResponseBody().size(),
+				"La liste des annees d'inscription doit contenir 2 elements.");
+		System.out.println("Reponse : " + response.getResponseBody() + " annees d'inscription trouvees.");
 	}
+
 	@Test
-	void testGetEtudiantRef()  {
-	
+	void testGetEtudiantRef() {
+
 		String codeApprenant = "000000001";
 		String annee = "2021";
 		String url = "/pcscol/etudiantRef?codEtud=" + codeApprenant + "&annee=" + annee;
 		System.out.println("URL : " + url);
 
-		// Exécution de la requête
-		ResponseEntity<EtudiantRef> response = restTemplate().getForEntity(url, EtudiantRef.class);
+		EntityExchangeResult<EtudiantRef> response = webTestClient.get().uri(url)
+				.headers(h -> h.setBasicAuth(username, password)).exchange().expectStatus().is2xxSuccessful()
+				.expectBody(EtudiantRef.class).returnResult();
 
-		// Vérification du statut de la réponse
-		assertEquals(true, response.getStatusCode().is2xxSuccessful(), "La requête doit réussir avec un statut 2xx");
-
-		// Vérification du corps de la réponse
-		EtudiantRef etudiant = response.getBody();
-		assertNotNull(etudiant, "Le corps de la réponse ne doit pas être null");
-		assertEquals(codeApprenant, etudiant.getCod_ind(), "Le code étudiant doit correspondre à celui demandé");
-	}
-
-	/**
-	 * 
-	 * @return
-	 */
-	private TestRestTemplate restTemplate() {
-		// Configure the TestRestTemplate with basic authentications
-		return restTemplate.withBasicAuth(username, password);
+		EtudiantRef etudiant = response.getResponseBody();
+		assertNotNull(etudiant, "Le corps de la reponse ne doit pas etre null");
+		assertEquals(codeApprenant, etudiant.getCod_ind(), "Le code etudiant doit correspondre a celui demande");
 	}
 
 }

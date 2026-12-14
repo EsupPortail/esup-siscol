@@ -1,13 +1,9 @@
 package apogee.test.etudiant;
 
-import java.net.URI;
-
 import org.esupportail.referentiel.ldap.entities.Person;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import reactor.core.publisher.Mono;
@@ -24,6 +20,9 @@ public class TestLdap {
 		Mono<FormSearchTest> m = Mono.just(person);
 		Mono<Person[]> result = ldapSearchByForm(m);
 		Person[] list = result.block();
+		if (list == null) {
+			return;
+		}
 		for (Person p : list) {
 			System.out.println(p.getCn() + ": " + p.getMail());
 			System.out.println(p);
@@ -32,20 +31,24 @@ public class TestLdap {
 
 	@Test
 	public void returnDefaultMessage() throws Exception {
-		TestRestTemplate testRestTemplate = new TestRestTemplate(login, password,
-				TestRestTemplate.HttpClientOption.ENABLE_COOKIES);
-		final String url = baseUrl + "/ldap/etudiant";
-		URI uri = new URI(url);
 		FormSearchTest person = new FormSearchTest("boop", "");
 
-		HttpHeaders headers = new HttpHeaders();
-		headers.set("X-COM-PERSIST", "true");
+		Person[] result = WebClient.builder()
+				.baseUrl(baseUrl)
+				.defaultHeaders(header -> header.setBasicAuth(login, password))
+				.build()
+				.post()
+				.uri("/ldap/etudiant")
+				.header("X-COM-PERSIST", "true")
+				.accept(MediaType.APPLICATION_JSON)
+				.bodyValue(person)
+				.retrieve()
+				.bodyToMono(Person[].class)
+				.block();
 
-		HttpEntity<FormSearchTest> request = new HttpEntity<>(person, headers);
-
-		Person[] result = testRestTemplate.postForObject(uri, request, Person[].class);
-
-		System.out.println(result[0]);
+		if (result != null && result.length > 0) {
+			System.out.println(result[0]);
+		}
 
 	}
 
@@ -60,17 +63,24 @@ public class TestLdap {
 	public void testLdapWebCLient2() {
 		WebClient webClient = WebClient.builder().baseUrl(baseUrl)
 				.defaultHeaders(header -> header.setBasicAuth(login, password)).build();
-		Mono<Person[]> test = webClient.get().uri("/ldap/bySupannAliasLogin?login=acheraga&base=default").accept(MediaType.APPLICATION_JSON).retrieve()
-				.bodyToMono(Person[].class);
+		Mono<Person[]> test = webClient.get().uri("/ldap/bySupannAliasLogin?login=acheraga&base=default")
+				.accept(MediaType.APPLICATION_JSON).retrieve().bodyToMono(Person[].class);
 		Person[] list = test.block();
+		if (list == null) {
+			return;
+		}
 		for (Person p : list) {
 			System.out.println(p.getCn() + ": " + p.getMail());
 			System.out.println(p);
 		}
 	}
-	
+
 	@Test
 	public void testLdapWebCLient3() {
-		 ExternalApiService externalApiService=new ExternalApiService(null);
+		ExternalApiService externalApiService = new ExternalApiService(RestClient.builder());
+		externalApiService.callExternalApiWithBasicAuth(
+				"http://localhost:8080/ldap/bySupannAliasLogin?login=acheraga&base=default",
+				login,
+				password);
 	}
 }
